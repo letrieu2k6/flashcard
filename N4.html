@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Flashcard</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        text-align: center;
+        background: #f5f5f5;
+        margin: 0;
+      }
+
+      h2 {
+        font-size: 32px;
+        margin-top: 20px;
+      }
+      #progress {
+        font-size: 20px;
+        margin-top: 10px;
+      }
+
+      .card {
+        width: 650px;
+        height: 400px;
+        margin: 40px auto;
+        perspective: 1000px;
+      }
+
+      .inner {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.4s ease;
+        transform-style: preserve-3d;
+        position: relative;
+        cursor: pointer;
+      }
+
+      .flipped {
+        transform: rotateY(180deg);
+      }
+
+      .face {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        font-size: 28px;
+        font-weight: bold;
+
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+        padding: 20px;
+      }
+
+      .card-number {
+        position: absolute;
+        top: 10px;
+        left: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        color: #555;
+      }
+
+      .face img {
+        max-width: 100%;
+        max-height: 320px;
+        margin-bottom: 15px;
+        border-radius: 10px;
+      }
+
+      .back {
+        transform: rotateY(180deg);
+        background: #dff0d8;
+      }
+
+      button {
+        margin: 10px;
+        padding: 12px 20px;
+        font-size: 18px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+      }
+
+      #endMessage {
+        display: none;
+        font-size: 24px;
+        margin-top: 20px;
+        color: green;
+      }
+      .copyright {
+        position: fixed;
+        bottom: 10px;
+        right: 15px;
+        font-size: 14px;
+        color: #888; /* Màu xám nhẹ cho tinh tế */
+        font-style: italic;
+        pointer-events: none; /* Để không làm vướng khi click chuột */
+        z-index: 9999;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h2>Flashcard</h2>
+    <div id="progress"></div>
+
+    <div class="card" onclick="flipCard(event)">
+      <div id="cardInner" class="inner">
+        <div id="front" class="face"></div>
+        <div id="back" class="face back"></div>
+      </div>
+    </div>
+
+    <div id="endMessage">
+      🎉 Bạn đã học xong! <br /><br />
+      <button onclick="resetCards()">Làm lại</button>
+    </div>
+
+    <button onclick="prevCard()">← Trước</button>
+    <button onclick="nextCard()">Sau →</button>
+    <button onclick="shuffleCards()">Xáo trộn</button>
+
+    <div class="copyright">
+      © Bản quyền bởi: [Minh Triều] - ảnh sưu tầm: [Kiều Thương] - [Tấn Phát]
+    </div>
+
+    <script>
+      let cards = [
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lồng vực (hòa bản)",
+          images: [
+            " https://nongnghiepavn.com/wp-content/uploads/2025/10/co-long-vuc-can-2.jpg",
+            " http://www.knowledgebank.irri.org/images/stories/weeds-ecrus-galli.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlVsobRe8qILFylOFnr2Lfol3hjJuO53DheBkqa-jmGK_yWtA-ovHYb9D4Uba1-800dzIOamYqbL5sFosScZpZkcNeu1cDplAhbHU5ADJW&s=10.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlFKygi3fx-ATTo1q41YHw81HEd7EWWKE2vWLJz-kbjkSOBD12vgr7Y_gQz8bfJFe2m4BtaDV_SpKO7YQiMFhCcf3nn1-pL_pp-0x7-FGf&s=10.jpg",
+          ],
+        },
+
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ đuôi chồn lá tre, cỏ lá dứa (hòa bản) ",
+          images: [
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Starr_020803-0065_Setaria_palmifolia.jpg/960px-Starr_020803-0065_Setaria_palmifolia.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/05/3602.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ đuôi phụng (hòa bản)",
+          images: [
+            "https://file.hstatic.net/200000907029/file/co_duoi_phung_4d4e17eb55bd47de80426f12d4bffb29_grande.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQnDXEkr-NuDRFonlNZge1lJOkZEfMyH9Etu-YPFJ4xVEXPUZ227sGredY&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau dừa nước (hòa bản)",
+          images: [
+            "https://suckhoedoisong.qltns.mediacdn.vn/2015/rau-dua-nuoc-1426835483127.jpg",
+            "https://medlatec.vn/media/27970/content/image001-1244.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Mần Trầu (hòa bản)",
+          images: [
+            "https://trungtamthuoc.com/images/others/hinh-anh-co-man-trau-1-2154.jpg",
+            "https://trungtamthuoc.com/images/item/co-man-trau%20.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSif-Q5LGYPESruuzBptkEcL3sTMZ8yRJcEXXsMWDx0vZCkhiu7P0G5rt0llhHEYKsIHGcz-3pBXjCBnkhvdTAN42CT-WYbUh7KGMEGrTKdRw&s=10.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRQ0KkvdvUoY3Kt8Tfru6yoS-P4UgWbZWWSbBfFIJyAzGzLtGDZrq85GBefwDrB8kCevD2O_XSMmWIYqKkTtCrpbQUAn7xu8wsg0lzgCnG&s=10.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ gà, cỏ chỉ (hòa bản)",
+          images: [
+            "https://trungtamthuoc.com/images/item/co-ga-0.jpg",
+            "https://trungtamthuoc.com/images/item/co-ga-1.jpg",
+            "https://trungtamthuoc.com/images/item/co-ga-2.jpg",
+            "https://trungtamthuoc.com/images/item/co-ga-8.jpg",
+            "https://trungtamthuoc.com/images/item/co-ga-3.jpg",
+            "https://trungtamthuoc.com/images/item/co-ga-5.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lá tre (hòa bản)",
+          images: [
+            "https://www.feedipedia.org/sites/default/files/images/para_grass_habit.jpg ",
+            "https://www.feedipedia.org/sites/default/files/images/para_grass_habit.jpg ",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ tranh (hòa bản)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/imperata20cylindrica20l-20beauv.jpg ",
+            "https://upload.wikimedia.org/wikipedia/commons/5/51/Imperata_cylindrica_tigaya_colony.jpg",
+            "https://mplant.ump.edu.vn/wp-content/uploads/2021/03/cotranh.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lau (hòa bản)",
+          images: [
+            "https://suckhoedoisong.qltns.mediacdn.vn/324455921873985536/2023/5/15/co-lau-16840580267781526120521-1684117448664-1684117448816799411130.jpg",
+            "https://vuakiengsaigon.com.vn/uploads/source/cay-hoa-san-vuon/cay-hoa-co-lau/cay-hoa-co-lau-(1).jpg",
+            " https://vanhoavaphattrien.vn/uploads/images/2022/10/29/bong-lau-lau-1667042592.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ sậy, lau sậy (hòa bản)",
+          images: [
+            "https://trungtamthuocdantoc.com/wp-content/uploads/2019/11/cay-say.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/05/3126-1.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ sâu róm, cỏ đuôi chồn (hòa bản)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/c2a0setaria20viridis20l-20beauv.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5pHWBMirkCD4CiynXYqH5rK9exyZDoDWXpA&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ vẩy ốc (lá rộng)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/05/rotala-indica-1.jpg ",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTm6Pot-fwYnWqjX1HPNduquAFQYkJBxbDiFw&s.jpg",
+          ],
+        },
+        //--------------------
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ gạo, cỏ mồm u (hòa bản)",
+          images: [
+            "https://nongnghiepavn.com/wp-content/uploads/2025/12/co3.jpg",
+            "https://nongnghiepavn.com/wp-content/uploads/2025/12/co1.jpg",
+            "https://nongnghiepavn.com/wp-content/uploads/2025/12/co1.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ đuôi công, cỏ mật lông (hòa bản)",
+          images: [
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtEmfn1SgboXNSFq6sAA_oD-rfeKNi7lyA4A&s.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/chloris20barbata20l-20sw.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Swollen_Fingergrass_%28Chloris_barbata%29.jpg/960px-Swollen_Fingergrass_%28Chloris_barbata%29.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lá gừng (hòa bản)",
+          images: [
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQguiJGGOwF6q9yYyrteW8PGABQMVuAdHOFiA&s.jpg",
+            "https://vuakiengsaigon.com.vn/watermark/cay-san-vuon/co-la-gung/giong-co-la-gung-scaled.jpg",
+            "https://cayxanhgiapham.com/wp-content/uploads/2020/07/co-la-gung-2-150x150.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lông (hòa bản)",
+          images: [
+            "https://efloraofindia.com/wp-content/uploads/2020/05/20200917_074829.jpg",
+            "https://portal.wiktrop.org/files-api/api/get/raw/observations//98e02bff-a13b-4e47-8697-201cde591de9/774.jpg",
+            "https://portal.wiktrop.org/files-api/api/get/raw/observations//a1689b63-af9f-4297-8e49-0052e05bf62f/835.JPG",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ cỏ đuôi phụng nước (hòa bản)",
+          images: [
+            "https://keyserver.lucidcentral.org/weeds/data/media/Images/leptochloa_fusca_subsp._uninervia/diplachneuninervia4.jpg",
+            " https://newfs.s3.amazonaws.com/taxon-images-1000s1000/Poaceae/leptochloa-fusca-ss-flgrasses1.jpg",
+            " https://live.staticflickr.com/8439/7922848502_ce3da3cbc3_z.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ cú,cỏ gấu (chác)",
+          images: [
+            "https://cdn-i2.congthuong.vn/stores/news_dataimages/2024/032024/16/20/cugau20240316204746.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2nZcZTpuKB3eVngZJIXigYho-HsjJa05nlw&s.jpg",
+            "https://mplant.ump.edu.vn/wp-content/uploads/2021/03/cocu-816x459.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ cú nước (chác)",
+          images: [
+            "https://nongnghiepavn.com/wp-content/uploads/2025/10/co-lac-rang-cua-3.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/cyperus20difformis20l.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2nZcZTpuKB3eVngZJIXigYho-HsjJa05nlw&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lác (chác)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/cyperus20iria20l.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRODd1yeICOAuzjthoPVMEhRlFCEvTHE_6dLw&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lát rận (chác)",
+          images: [
+            "https://idao.cirad.fr/content/oscar/especes/f/fimmi/fimmi_01.jpg",
+            "https://nongnghiepavn.com/wp-content/uploads/2025/11/co-chac2.jpg",
+            "https://nongnghiepavn.com/wp-content/uploads/2025/11/cochac1.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2019/06/788-fimbristylis-miliacea-l-vahl2.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ năng (chác)",
+          images: [
+            " https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/6677/598d7c0ffab44e4883d56dfb187dba09.jpg",
+            " https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/5462/547a3d4d9a974b83a6020d40f7c9e036.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzi7PtJz9Av8u_veXoDi-LCzmpJWHrrQ1DXg&s.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjG43Mg8bJ7JGFTeBteSX6Mis90AY-GqXZbw&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ bàng (chác)",
+          images: [
+            "https://kyw-public-weed-images.s3.amazonaws.com/2021/6/261_Actinoscirpus%20grossus_9.jpg",
+            "https://www.shutterstock.com/image-photo/actinoscirpus-grossus-closeup-beautiful-blurred-260nw-2517059217.jpg ",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lát gai (chác)",
+          images: [
+            " https://tracuuduoclieu.vn/wp-content/uploads/2018/03/pycreus20polystachyus20rottb-20beauv.jpg",
+            " https://levypreserve.org/wp-content/uploads/2022/12/cyperus-polystachyos-inflorescences.jpg",
+            " https://upload.wikimedia.org/wikipedia/commons/3/37/Pycreus.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ năng kim (chác)",
+          images: [
+            " https://storage.googleapis.com/wildflowersearchv11.appspot.com/img/Eleocharis_atropurpurea.jpg",
+            " https://fsus.ncbg.unc.edu/img/orig/jho/jho_03934.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSda4Np8GKHSyBIMETMBlcNOTiXTnVU5k-I7w&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ cú tím, cỏ gấu vàng (chác)",
+          images: [
+            " https://nongnghiepavn.com/wp-content/uploads/2025/12/co-gau-tau.jpg",
+            " https://nongnghiepavn.com/wp-content/uploads/2025/12/cgt3.jpg",
+            " https://tracuuduoclieu.vn/wp-content/uploads/2019/06/773-cyperus-esculentus-l-2.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lát dù (chác)",
+          images: [
+            "https://upload.wikimedia.org/wikipedia/commons/8/84/Cyperus_haspan_koazekt01.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/cyperus20halpan20l-1.jpg",
+            "https://upload.wikimedia.org/wikipedia/en/0/04/Cyperus_Haspans.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ lát 3 cạnh, cú đẹp (chác)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/cyperus20compressus20l.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRD3B_9L6eexqvbMX31hWvOJwpezoP4-T5pbw&s.jpg",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXTw4JBFO8Cz0-Ocz-WOGCrQNwRSJIr9lBig&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ năng trứng (chác)",
+          images: [
+            "https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/5277/350c28314d0445e9ac43ab5a16621d45.jpg",
+            "https://en.wikipedia.org/wiki/File:Starr-130322-3824-Fimbristylis_littoralis-seedhead-Hanalei_NWR-Kauai_(25209720015).jpg ",
+            "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTL0nOnnJ5mXYEK-uFnqOHDO-iSKgRRfqb8Sg&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau dền, dền gai (lá rộng)",
+          images: [
+            " https://trungtamthuoc.com/images/item/rau-den-gai-2.jpg",
+            " https://apps.lucidcentral.org/rainforest/images/entities/amaranthus_spinosus/1770071.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau dền dại (lá rộng)",
+          images: [
+            " https://pureasiaseeds.com/cdn/shop/files/large_ee3d492f-ef09-4ff0-bfd4-274b05247e9c.jpg?v=1755512675.jpg",
+            " https://trungtamthuoc.com/images/item/den-com-2.jpg",
+            " https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTNGxweOcBHG0tla0mllE3_pzYzkvhfv1v0A&s.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ xước (lá rộng)",
+          images: [
+            "https://medlatec.vn/media/3619/content/20221116_cay-co-xuoc-1.jpg",
+            "https://bvnguyentriphuong.com.vn/uploads/images/cac_chuyen_khoa/YHCT/C%E1%BB%8F%20x%C6%B0%E1%BB%9Bc.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ hôi, cức lợn (lá rộng)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2019/06/777-ageratum-houstonianum-mill-2.jpg",
+            "https://tracuuduoclieu.vn/wp-content/uploads/2021/08/ageratum-conyzoides.jpg",
+            "https://trungtamthuoc.com/images/item/hinh-anh-cay-cut-lon-co-ngu-sac(1).jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cây từ cô (thực vật thủy sinh)",
+          images: [
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/SagittariaSagittifoliaInflorescence2.jpg/960px-SagittariaSagittifoliaInflorescence2.jpg ",
+            "https://www.orchid-nord.com/Flore-France/Alismataceae/Sagittaria%20sagittifolia/Sagittaria-sagittifolia7.jpg ",
+            "https://www.orchid-nord.com/Flore-France/Alismataceae/Sagittaria%20sagittifolia/Sagittaria-sagittifolia13.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ mực, nhọ nồi (lá rộng)",
+          images: [
+            " https://www.minnesotawildflowers.info/udata/r9ndp23q/pd/eclipta-prostrata-081317-15.jpg",
+            " https://mplant.ump.edu.vn/wp-content/uploads/2021/01/co-muc-816x459.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau sam (lá rộng)",
+          images: [
+            " https://mplant.ump.edu.vn/wp-content/uploads/2021/01/rausam-816x476.jpg",
+            " https://trungtamthuoc.com/images/others/rau-sam-1-6638.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau má (lá rộng)",
+          images: [
+            "https://m.media-amazon.com/images/I/61SlKszI9PL._AC_UF1000,1000_QL80_.jpg",
+            "https://vkist.gov.vn/vkist-media/zoom/w1920/24/phong-bt/picture1.jpg ",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ sữa lá nhỏ, cỏ sữa đất (lá rộng)",
+          images: [
+            " https://mplant.ump.edu.vn/wp-content/uploads/2021/01/cosualanho-816x459.jpg",
+            " https://trungtamthuoc.com/images/item/co-sua-la-nho-va-cong-dung.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ sữa lá lớn (lá rộng)",
+          images: [
+            "https://mplant.ump.edu.vn/wp-content/uploads/2021/01/co-sua-la-lon-816x545.jpg",
+            "https://cdnv2.tgdd.vn/mwg-static/common/News/1572207/co-sua-la-lon-cong-dung-lieu-dung-va-luu-y-khi-su-dung-7.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Trinh nữ, mắc cỡ (lá rộng)",
+          images: [
+            " https://trungtamthuoc.com/images/others/trinh-nu-1-3573.jpg",
+            " https://www.vinmec.com/static/uploads/medium_20211214_235540_307318_cong_dung_cua_cay_m_max_1800x1800_jpg_022e5f7750.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Điền thanh (lá rộng)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2018/03/sesbania20sesban20l-20merr.jpg ",
+            "https://trungtamthuoc.com/images/item/dien-dien-2.jpg ",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Muồng ngủ (lá rộng)",
+          images: [
+            "https://storage.googleapis.com/powop-assets/PPA/0051_0100/h0082c_fullsize.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Senna%E2%80%97obtusifolia.jpg/960px-Senna%E2%80%97obtusifolia.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Diệp hạ châu (lá rộng)",
+          images: [
+            "https://tracuuduoclieu.vn/wp-content/uploads/2019/03/671-phyllanthus-urinaria-l-1.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/1/11/Gardenology.org-IMG_8037_qsbg11mar.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ xuyến chi (lá rộng)",
+          images: [
+            "https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/3312/445335a812c44e9997e414131023204b.jpg",
+            "https://apps.lucidcentral.org/plants_se_nsw/images/entities/bidens_pilosa/bidens_pilosa_1263.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau trai (lá rộng)",
+          images: [
+            "https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/5133/f4f7cb3e5c834425831cb501764ff845.jpg",
+            "https://www.nparks.gov.sg/-/media/ffw/migrated/round2/flora/5133/8e25c0a6345e434ebebbd7653d7f844d.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ tai tượng (lá rộng)",
+          images: [
+            "https://tradimed.org/upload/13468/fck/dorenino91/V%C3%B2i%20voi.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Indian_heliotrope_%28Heliotropium_indicum%29.jpg/1280px-Indian_heliotrope_%28Heliotropium_indicum%29.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cây mẫu thảo, cỏ mẹ (lá rộng)",
+          images: [
+            " https://trungtamthuoc.com/images/item/mau-thao-0.jpg",
+            " https://trungtamthuoc.com/images/item/mau-thao-6.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Rau bợ (lá rộng)",
+          images: [
+            " https://trungtamthuoc.com/images/others/rau-bo-6323.jpg",
+            " https://nongnghiepavn.com/wp-content/uploads/2025/12/rau-bo2.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ đắng (lá rộng)",
+          images: [
+            " https://upload.wikimedia.org/wikipedia/commons/c/cb/Polygonum_hydropiper1.jpg",
+            " https://floresdeloscaminosasantiago.eu/wp-content/uploads/2022/01/Polygonum_hydropiper-1.jpg",
+          ],
+        },
+        {
+          front: "Đây là cỏ gì",
+          back: "Cỏ mần tưới (lá rộng)",
+          images: [
+            " https://d2seqvvyy3b8p2.cloudfront.net/ecf9abe79156129b90afe5427f628aa7.jpg",
+            "https://i0.wp.com/greencoverinitiative.com/wp-content/uploads/2024/09/Ludwigia-hyssopifolia1-1.jpg?fit=600%2C600&ssl=1.jpg",
+          ],
+        },
+      ];
+
+      let current = 0;
+      let studied = new Set();
+
+      /* random ảnh */
+      function pickRandomImage(card) {
+        if (!card.images) return null;
+        return card.images[Math.floor(Math.random() * card.images.length)];
+      }
+
+      /* render */
+      function renderContent(side, id) {
+        const el = document.getElementById(id);
+        el.innerHTML = "";
+
+        const number = document.createElement("div");
+        number.className = "card-number";
+        number.innerText = `#${current + 1}`;
+        el.appendChild(number);
+
+        if (cards[current].currentImage) {
+          const img = document.createElement("img");
+          img.src = cards[current].currentImage;
+          el.appendChild(img);
+        }
+
+        const text = document.createElement("div");
+        text.innerText = cards[current][side];
+        el.appendChild(text);
+      }
+
+      /* hiển thị */
+      function showCard() {
+        renderContent("front", "front");
+        renderContent("back", "back");
+        document.getElementById("cardInner").classList.remove("flipped");
+        document.getElementById("progress").innerText =
+          `Thẻ ${current + 1} / ${cards.length}`;
+
+        // Tùy chọn: Thêm dòng này nếu bạn muốn ẩn/hiện thông báo kết thúc ngay khi xem thẻ cuối
+        if (current === cards.length - 1) {
+          // Bạn có thể xử lý gì đó ở đây khi người dùng xem đến thẻ cuối cùng
+        }
+      }
+
+      /* lật */
+      function flipCard(e) {
+        e.preventDefault();
+        document.getElementById("cardInner").classList.toggle("flipped");
+
+        studied.add(current);
+
+        if (studied.size === cards.length) {
+          document.getElementById("endMessage").style.display = "block";
+        }
+      }
+
+      /* Điều hướng: Không cho quay vòng */
+      function nextCard() {
+        // Nếu chưa phải thẻ cuối cùng thì mới cho đi tiếp
+        if (current < cards.length - 1) {
+          current++;
+          showCard();
+        } else {
+          alert("Bạn đang ở thẻ cuối cùng rồi!");
+        }
+      }
+
+      function prevCard() {
+        // Nếu chưa phải thẻ đầu tiên thì mới cho lùi lại
+        if (current > 0) {
+          current--;
+          showCard();
+        } else {
+          alert("Đây là thẻ đầu tiên!");
+        }
+      }
+
+      /* xáo + random ảnh */
+      function shuffleCards() {
+        for (let i = cards.length - 1; i > 0; i--) {
+          let j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+
+        cards.forEach((card) => {
+          card.currentImage = pickRandomImage(card);
+        });
+
+        current = 0;
+        studied.clear();
+        document.getElementById("endMessage").style.display = "none";
+
+        showCard();
+      }
+
+      /* reset */
+      function resetCards() {
+        cards.forEach((card) => {
+          card.currentImage = pickRandomImage(card);
+        });
+
+        current = 0;
+        studied.clear();
+        document.getElementById("endMessage").style.display = "none";
+        showCard();
+      }
+
+      /* ===== PHÍM TẮT ===== */
+      document.addEventListener("keydown", function (e) {
+        const key = e.key.toLowerCase();
+
+        if (key === "arrowright" || key === "d") nextCard();
+        else if (key === "arrowleft" || key === "a") prevCard();
+        else if (key === " " || key === "enter") {
+          e.preventDefault();
+          flipCard(e);
+        } else if (key === "s") shuffleCards();
+        else if (key === "r") resetCards();
+      });
+
+      /* init */
+      resetCards();
+    </script>
+  </body>
+</html>
