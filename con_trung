@@ -1,1 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flashcard ôn thi cuối kì</title>
+<meta name="claude:search" content="Web flashcard ôn thi cuối kì bằng tiếng Việt. Nhập câu hỏi và đáp án, lật thẻ, trộn thẻ và loại dần những thẻ đã thuộc. Giao diện như thẻ giấy kẻ dòng.">
+<style>
+:root{--bg:#dfe8e4;--card:#fff;--ink:#17302a;--line:#c5d8e8;--red:#c93c4a;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10201c;--card:#1b302b;--ink:#e8f1ee;--line:#31504a;--red:#ff7b86;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10201c;--card:#1b302b;--ink:#e8f1ee;--line:#31504a;--red:#ff7b86;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:36rem;margin:auto;padding:1.5rem 1rem}
+h1{font-size:1.5rem;margin:0 0 1rem}
+button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px}
+button{padding:.55rem .9rem;cursor:pointer}
+#card{display:block;width:100%;min-height:15rem;padding:3rem 1.25rem 1.5rem;font-size:1.4rem;white-space:pre-wrap;overflow-wrap:anywhere;background:linear-gradient(var(--red),var(--red)) 0 2.5rem/100% 2px no-repeat,repeating-linear-gradient(var(--card) 0 31px,var(--line) 31px 32px)}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0 2rem}
+textarea{box-sizing:border-box;width:100%;min-height:12rem;padding:.75rem}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ôn thi cuối kì</h1>
+<p id="status" aria-live="polite"></p>
+<button id="card" aria-live="polite"></button>
+<nav>
+<button id="prev">Thẻ trước</button>
+<button id="next">Thẻ sau</button>
+<button id="known">Đã thuộc</button>
+<button id="shuffle">Trộn thẻ</button>
+<button id="reset">Học lại từ đầu</button>
+</nav>
+<label for="src">Bộ thẻ của cậu: mỗi dòng một thẻ, dạng <b>câu hỏi | đáp án</b></label>
+<textarea id="src"></textarea>
+<p id="note" role="status"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const parse = text => text.split('\n').map(l => {
+  const i = l.indexOf('|');
+  return [l.slice(0, i).trim(), l.slice(i + 1).trim(), i];
+}).filter(([q, a, i]) => i > 0 && q && a);
+console.assert(JSON.stringify(parse('a | b|c\nlỗi\n| x\ny |')) === '[["a","b|c",1]]', 'parse sai');
+
+let deck = [], pos = 0, back = false, total = 0;
+function show() {
+  const c = deck[pos];
+  $('card').textContent = c ? c[back ? 1 : 0] : total ? 'Cậu đã thuộc hết rồi!' : 'Nhập thẻ vào ô bên dưới để bắt đầu.';
+  $('status').textContent = c ? `Thẻ ${pos + 1}/${deck.length}, ${back ? 'đáp án' : 'câu hỏi (bấm để lật)'}. Đã thuộc ${total - deck.length}/${total}.` : '';
+}
+function load() {
+  deck = parse($('src').value); total = deck.length; pos = 0; back = false;
+  const bad = $('src').value.split('\n').filter(l => l.trim()).length - total;
+  $('note').textContent = bad ? `${bad} dòng chưa đúng dạng nên chưa thành thẻ.` : '';
+  show();
+}
+function move(d) { if (deck.length) pos = (pos + d + deck.length) % deck.length; back = false; show(); }
+
+$('card').onclick = () => { back = !back; show(); };
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('known').onclick = () => { deck.splice(pos, 1); if (pos >= deck.length) pos = 0; back = false; show(); };
+$('shuffle').onclick = () => {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  pos = 0; back = false; show();
+};
+$('reset').onclick = load;
+document.onkeydown = e => {
+  if (e.target === $('src')) return;
+  if (e.key === 'ArrowLeft') move(-1);
+  if (e.key === 'ArrowRight') move(1);
+};
+
+let saved = null;
+try { saved = localStorage.getItem('cards'); } catch {}
+$('src').value = saved ?? 'Thủ đô của Việt Nam? | Hà Nội\n7 × 8 = ? | 56\n"Photosynthesis" nghĩa là gì? | Quang hợp';
+$('src').oninput = () => {
+  load();
+  try { localStorage.setItem('cards', $('src').value); }
+  catch { $('note').textContent = 'Trình duyệt không cho lưu. Hãy chép bộ thẻ ra nơi khác.'; }
+};
+load();
+</script>
+</body>
+</html>
 
